@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Papelería Paper - MVP Prototipo Unificado</title>
+  <style>
+    :root {
+      --bg-body: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-card-sub: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #cbd5e1;
+      --primary: #2563eb;
+      --primary-dark: #1d4ed8;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --purple: #8b5cf6;
+      --header-bg: #0f172a;
+    }
+
+    body.dark-theme {
+      --bg-body: #090d16;
+      --bg-card: #1e293b;
+      --bg-card-sub: #0f172a;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --primary: #38bdf8;
+      --primary-dark: #0284c7;
+      --header-bg: #020617;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; transition: background-color 0.25s, color 0.25s; }
+    body { background-color: var(--bg-body); color: var(--text-main); padding: 15px; }
+
+    /* CONTROLES SUPERIORES DE VISTA Y TEMA */
+    .top-bar { display: flex; justify-content: center; align-items: center; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+    .view-btn {
+      padding: 10px 20px; border: 2px solid var(--primary); background: var(--bg-card); color: var(--primary);
+      border-radius: 25px; font-weight: 700; cursor: pointer; font-size: 0.9rem;
+    }
+    .view-btn.active { background: var(--primary); color: white; box-shadow: 0 4px 12px rgba(37,99,235,0.3); }
+
+    .theme-toggle-btn {
+      padding: 10px 14px; border: 1px solid var(--border); background: var(--bg-card); color: var(--text-main);
+      border-radius: 20px; font-weight: 700; cursor: pointer; font-size: 0.85rem; display: flex; align-items: center; gap: 5px;
+    }
+
+    .view-container { display: none; }
+    .view-container.active { display: block; }
+
+    /* VISTA CLIENTE (MÓVIL / PWA) */
+    .mobile-frame {
+      width: 100%; max-width: 440px; margin: 0 auto; background: var(--bg-card);
+      border-radius: 24px; border: 1px solid var(--border); box-shadow: 0 12px 30px rgba(0,0,0,0.15);
+      overflow: hidden; padding: 20px; position: relative;
+    }
+    .step-indicator { display: flex; justify-content: space-between; margin-bottom: 15px; border-bottom: 2px solid var(--border); padding-bottom: 10px; }
+    .step-dot { font-size: 0.8rem; font-weight: 700; color: var(--text-muted); }
+    .step-dot.active { color: var(--primary); }
+
+    .step-panel { display: none; }
+    .step-panel.active { display: block; }
+
+    .card { background: var(--bg-card-sub); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    
+    label { font-size: 0.8rem; font-weight: 700; display: block; margin-top: 8px; color: var(--text-main); }
+    input, select, textarea {
+      width: 100%; padding: 9px 10px; margin-top: 4px; border: 1px solid var(--border);
+      border-radius: 8px; font-size: 0.85rem; background: var(--bg-card); color: var(--text-main);
+    }
+
+    .quick-chips { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+    .chip-btn {
+      background: var(--bg-card); border: 1px solid var(--border); color: var(--text-main); padding: 5px 10px;
+      border-radius: 15px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    }
+    .chip-btn:hover { background: var(--primary); color: white; }
+
+    .price-badge-total {
+      background: var(--bg-card-sub); border: 2px solid var(--primary); border-radius: 10px; padding: 12px;
+      text-align: center; margin: 15px 0; font-size: 1.3rem; font-weight: 800; color: var(--primary);
+    }
+
+    .btn {
+      width: 100%; background: var(--primary); color: white; border: none; padding: 10px 12px;
+      border-radius: 8px; font-weight: 700; font-size: 0.85rem; cursor: pointer; transition: 0.2s; margin-top: 6px;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn:hover { opacity: 0.9; }
+    .btn:disabled { background: var(--border) !important; color: var(--text-muted) !important; cursor: not-allowed; }
+    .btn-secondary { background: #64748b; }
+    .btn-success { background: var(--success); }
+    .btn-danger { background: var(--danger); }
+    .btn-purple { background: var(--purple); }
+    .btn-warning { background: var(--warning); color: #000; }
+
+    .alert-box { padding: 10px; border-radius: 8px; font-size: 0.8rem; margin-top: 10px; line-height: 1.3; }
+    .alert-box.danger { background: rgba(239, 68, 68, 0.15); border: 1px solid var(--danger); color: var(--danger); }
+    .alert-box.warning { background: rgba(245, 158, 11, 0.15); border: 1px solid var(--warning); color: var(--warning); }
+    .alert-box.success { background: rgba(16, 185, 129, 0.15); border: 1px solid var(--success); color: var(--success); }
+
+    /* BOTÓN FLOTANTE Y MODAL DE AYUDA */
+    .help-float-btn {
+      position: absolute; bottom: 15px; right: 15px; width: 38px; height: 38px;
+      background: var(--primary); color: white; border-radius: 50%; border: none;
+      font-weight: 900; font-size: 1.1rem; cursor: pointer; box-shadow: 0 4px 10px rgba(0,0,0,0.3); z-index: 10;
+    }
+    .help-modal {
+      display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(0,0,0,0.75); color: white; padding: 20px; z-index: 20;
+      border-radius: 24px; flex-direction: column; justify-content: center; backdrop-filter: blur(3px);
+    }
+    .help-modal.active { display: flex; }
+
+    /* VENTANA EMERGENTE DE ESCANEO DE IA */
+    .scan-modal-overlay {
+      display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(15, 23, 42, 0.85); z-index: 30; border-radius: 24px;
+      align-items: center; justify-content: center; padding: 20px; backdrop-filter: blur(4px);
+    }
+    .scan-modal-overlay.active { display: flex; }
+    .scan-modal-card {
+      background: var(--bg-card); border: 2px solid var(--primary); border-radius: 16px;
+      padding: 24px 20px; text-align: center; width: 90%; box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+    }
+    .spinner {
+      width: 42px; height: 42px; border: 4px solid var(--border); border-top: 4px solid var(--primary);
+      border-radius: 50%; animation: spin 1s linear infinite; margin: 0 auto 15px auto;
+    }
+    @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+    /* VISTA EMPLEADO / MOSTRADOR */
+    .desktop-frame {
+      width: 100%; max-width: 1300px; margin: 0 auto; background: var(--bg-card);
+      border-radius: 16px; border: 1px solid var(--border); padding: 20px; box-shadow: 0 10px 25px rgba(0,0,0,0.08);
+      position: relative;
+    }
+    
+    .staff-summary-panel {
+      background: var(--header-bg); color: white; padding: 16px; border-radius: 12px; margin-bottom: 20px;
+      display: grid; grid-template-columns: 1.8fr 3.2fr; gap: 15px; align-items: center;
+    }
+    .status-indicators { display: flex; gap: 10px; }
+    .stat-card { background: rgba(255,255,255,0.07); padding: 8px 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); }
+    .stat-card-title { font-size: 0.68rem; color: #94a3b8; text-transform: uppercase; }
+    .stat-card-val { font-size: 1.1rem; font-weight: 800; color: #38bdf8; }
+
+    .teacher-sim-controls { background: rgba(255,255,255,0.07); padding: 12px; border-radius: 8px; border: 1px solid rgba(255,255,255,0.12); }
+    .teacher-sim-title { font-size: 0.75rem; font-weight: 800; color: #f59e0b; margin-bottom: 8px; text-transform: uppercase; }
+    
+    .switch-container { display: flex; gap: 15px; margin-bottom: 10px; border-bottom: 1px solid rgba(255,255,255,0.1); padding-bottom: 8px; }
+    .switch-label { display: flex; align-items: center; gap: 8px; font-size: 0.75rem; font-weight: 700; color: #e2e8f0; cursor: pointer; }
+    .switch { position: relative; display: inline-block; width: 34px; height: 18px; }
+    .switch input { opacity: 0; width: 0; height: 0; }
+    .slider { position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: #64748b; transition: .3s; border-radius: 18px; }
+    .slider:before { position: absolute; content: ""; height: 12px; width: 12px; left: 3px; bottom: 3px; background-color: white; transition: .3s; border-radius: 50%; }
+    input:checked + .slider { background-color: #ef4444; }
+    input:checked + .slider:before { transform: translateX(16px); }
+
+    .sim-btn-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .sim-btn {
+      background: rgba(255,255,255,0.15); color: white; border: 1px solid rgba(255,255,255,0.25); padding: 6px 10px;
+      border-radius: 6px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
+    }
+    .sim-btn:hover { background: var(--primary); }
+
+    .staff-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    .staff-column { background: var(--bg-card-sub); border-radius: 12px; border: 1px solid var(--border); padding: 15px; min-height: 480px; }
+    .staff-col-header { font-size: 1rem; font-weight: 800; margin-bottom: 14px; padding-bottom: 8px; border-bottom: 2px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+
+    .order-card-staff {
+      background: var(--bg-card); border: 2px solid var(--border); border-left: 7px solid var(--primary);
+      border-radius: 12px; padding: 15px; margin-bottom: 14px; box-shadow: 0 4px 10px rgba(0,0,0,0.04);
+      cursor: pointer; transition: transform 0.15s, box-shadow 0.15s;
+    }
+    .order-card-staff:hover { transform: translateY(-2px); box-shadow: 0 6px 15px rgba(0,0,0,0.08); }
+    .order-card-staff.fraud { border-left-color: var(--danger); background: rgba(239, 68, 68, 0.05); }
+    .order-card-staff.masivo { border-left-color: var(--warning); }
+    .order-card-staff.combinado { border-left-color: var(--purple); }
+
+    .tag { display: inline-block; font-size: 0.7rem; font-weight: 800; padding: 3px 8px; border-radius: 5px; text-transform: uppercase; margin-right: 4px; }
+    .tag-fraud { background: #fee2e2; color: #991b1b; }
+    .tag-valid { background: #dcfce7; color: #166534; }
+    .tag-split { background: #f3e8ff; color: #6b21a8; }
+
+    .timer-badge { font-size: 0.85rem; font-weight: 800; color: #ef4444; background: rgba(239, 68, 68, 0.1); padding: 2px 8px; border-radius: 6px; }
+    .split-pay-box { background: rgba(139, 92, 246, 0.1); border: 1px solid var(--purple); padding: 8px; border-radius: 8px; margin: 8px 0; font-size: 0.85rem; }
+
+    /* MODAL DE EDICIÓN Y VISOR DE DOCUMENTO (EMPLEADO) */
+    .edit-modal-overlay {
+      display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+      background: rgba(15, 23, 42, 0.75); z-index: 100; align-items: center; justify-content: center; backdrop-filter: blur(3px);
+    }
+    .edit-modal-overlay.active { display: flex; }
+    .edit-modal-container {
+      background: var(--bg-card); border: 2px solid var(--primary); border-radius: 16px;
+      width: 95%; max-width: 850px; max-height: 92vh; overflow-y: auto; padding: 22px;
+      box-shadow: 0 15px 35px rgba(0,0,0,0.3); color: var(--text-main);
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid var(--border); padding-bottom: 10px; margin-bottom: 15px; }
+    .modal-close-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; color: var(--text-muted); }
+
+    /* ESTILOS DEL VISOR Y EDITOR INTERNO DEL DOCUMENTO */
+    .doc-editor-toolbar {
+      display: flex; gap: 8px; flex-wrap: wrap; background: var(--bg-card-sub);
+      padding: 10px; border: 1px solid var(--border); border-radius: 8px 8px 0 0; align-items: center;
+    }
+    .toolbar-btn {
+      background: var(--bg-card); border: 1px solid var(--border); padding: 5px 10px;
+      border-radius: 6px; font-size: 0.75rem; font-weight: 700; cursor: pointer; color: var(--text-main);
+    }
+    .toolbar-btn:hover { background: var(--primary); color: white; }
+    .toolbar-btn.active { background: var(--primary); color: white; }
+
+    .doc-preview-canvas {
+      background: #ffffff; color: #000000; border: 1px solid var(--border);
+      border-radius: 0 0 8px 8px; padding: 20px; min-height: 220px; max-height: 300px;
+      overflow-y: auto; text-align: left; transition: all 0.2s;
+    }
+    .doc-preview-canvas.editable-active { outline: 2px dashed var(--primary); background: #f8fafc; }
+    
+    .doc-sample-img {
+      display: block; margin: 10px 0; border: 1px solid #cbd5e1; border-radius: 6px;
+      transition: all 0.2s; max-width: 100%;
+    }
+    /* Clases de ajuste de imagen y texto */
+    .img-align-center { margin-left: auto !important; margin-right: auto !important; text-align: center; }
+    .img-align-left { margin-left: 0 !important; margin-right: auto !important; text-align: left; }
+    .img-align-right { margin-left: auto !important; margin-right: 0 !important; text-align: right; }
+    
+    .img-size-small { width: 120px; height: auto; }
+    .img-size-medium { width: 220px; height: auto; }
+    .img-size-large { width: 100%; height: auto; }
+  </style>
+</head>
+<body>
+
+  <!-- BARRA DE SELECCIÓN DE VISTA Y MODOS VISUALES -->
+  <div class="top-bar">
+    <button id="btn-view-client" class="view-btn active" onclick="switchMainView('client')">📱 Vista Cliente (PWA Móvil)</button>
+    <button id="btn-view-staff" class="view-btn" onclick="switchMainView('staff')">🖥️ Panel Mostrador Empleado</button>
+    <button class="theme-toggle-btn" onclick="toggleGlobalTheme()">🌙 / ☀️ Modo</button>
+  </div>
+
+  <!-- VISTA CLIENTE (PWA MÓVIL) -->
+  <div id="client-view-container" class="view-container active">
+    <div class="mobile-frame">
+      
+      <!-- Botón Flotante de Ayuda -->
+      <button class="help-float-btn" onclick="toggleHelpModal(true)" title="Guía de uso">?</button>
+
+      <!-- Modal de Guía -->
+      <div id="help-modal" class="help-modal">
+        <h3 style="color:#38bdf8; margin-bottom: 10px;">❓ Guía Rápida de Uso</h3>
+        <ul style="font-size: 0.85rem; line-height: 1.6; margin-left: 15px; margin-bottom: 15px;">
+          <li><strong>Paso 1:</strong> Sube tu documento PDF/Word y ajusta las características.</li>
+          <li><strong>Paso 2:</strong> Elige pedido exprés o masivo programado.</li>
+          <li><strong>Paso 3:</strong> Sube tu comprobante de Nequi o prueba la simulación de validación.</li>
+        </ul>
+        <button class="btn" onclick="toggleHelpModal(false)">Entendido, Continuar</button>
+      </div>
+
+      <!-- VENTANA EMERGENTE: ESCANEANDO CON IA -->
+      <div id="scan-modal-overlay" class="scan-modal-overlay">
+        <div class="scan-modal-card">
+          <div id="scan-spinner" class="spinner"></div>
+          <div id="scan-icon-ok" style="display:none; font-size: 2.5rem; margin-bottom: 10px;">✅</div>
+          <h3 id="scan-title" style="font-size: 1rem; color: var(--primary); margin-bottom: 8px;">Escaneando con ayuda de la IA...</h3>
+          <p id="scan-desc" style="font-size: 0.8rem; color: var(--text-muted);">Comprobando validez del comprobante y datos de transferencia.</p>
+        </div>
+      </div>
+
+      <!-- Indicador de Pasos -->
+      <div class="step-indicator">
+        <span class="step-dot active" id="dot-1">1. Cotización</span>
+        <span class="step-dot" id="dot-2">2. Agenda</span>
+        <span class="step-dot" id="dot-3">3. Pago</span>
+      </div>
+
+      <!-- PASO 1: COTIZACIÓN -->
+      <div id="step-1" class="step-panel active">
+        <h3 style="font-size: 1rem; margin-bottom: 10px;">1. Configura tus Impresiones</h3>
+        
+        <div class="card">
+          <label>Documento (PDF / Word):</label>
+          <input type="file" id="client-file">
+
+          <div style="display: flex; gap: 10px; margin-top: 6px;">
+            <div style="flex: 1;">
+              <label>Páginas Totales:</label>
+              <input type="number" id="cfg-pages" value="10" min="1" max="500" oninput="calculateTotal()">
+            </div>
+            <div style="flex: 1;">
+              <label>Copias:</label>
+              <input type="number" id="cfg-copies" value="1" min="1" oninput="calculateTotal()">
+            </div>
+          </div>
+
+          <label>Intervalo de Páginas:</label>
+          <input type="text" id="cfg-range" placeholder="Ej. Todas o 1-5" oninput="calculateTotal()">
+
+          <label>Tipo de Papel:</label>
+          <select id="cfg-paper" onchange="calculateTotal()">
+            <option value="100">Papel Normal ($100 / hoja)</option>
+            <option value="500">Papel Fotográfico ($500 / hoja)</option>
+            <option value="300">Cartulina ($300 / hoja)</option>
+            <option value="400">Papel Kimberly ($400 / hoja)</option>
+          </select>
+
+          <label>Tipo de Tinta / Color:</label>
+          <select id="cfg-ink" onchange="calculateTotal()">
+            <option value="100">Blanco y Negro ($100 / pág)</option>
+            <option value="800">A Color ($800 / pág)</option>
+          </select>
+
+          <label>Acabado de Impresión:</label>
+          <select id="cfg-side" onchange="calculateTotal()">
+            <option value="1">Solo por un lado</option>
+            <option value="1.6">Doble cara</option>
+          </select>
+
+          <label>Servicios Adicionales:</label>
+          <div class="quick-chips">
+            <button class="chip-btn" onclick="addFeature('Anillado Plastificado (+$2.500)', 2500)">+ Anillado ($2.500)</button>
+            <button class="chip-btn" onclick="addFeature('Grapado Especial (+$500)', 500)">+ Grapado ($500)</button>
+            <button class="chip-btn" onclick="addFeature('Plastificado (+$3.000)', 3000)">+ Plastificado ($3.000)</button>
+          </div>
+
+          <label style="margin-top: 10px;">Observaciones (Máx 100 car):</label>
+          <textarea id="cfg-notes" maxlength="100" rows="2" placeholder="Ej. Anillar con pasta azul..." oninput="updateCharCount()"></textarea>
+          <span id="char-count" style="font-size: 0.7rem; color: var(--text-muted); float: right;">0/100</span>
+        </div>
+
+        <div class="price-badge-total">
+          <span style="font-size: 0.75rem; color: var(--text-muted); display: block;">TOTAL ESTIMADO:</span>
+          <span id="total-price-display">$2.000 COP</span>
+        </div>
+
+        <button class="btn" onclick="goToStep(2)">Siguiente: Programación ➔</button>
+      </div>
+
+      <!-- PASO 2: AGENDAMIENTO -->
+      <div id="step-2" class="step-panel">
+        <h3 style="font-size: 1rem; margin-bottom: 10px;">2. Programación de Entrega</h3>
+        
+        <div class="card">
+          <label>Tipo de Pedido:</label>
+          <select id="cfg-type" onchange="handleTypeChange()">
+            <option value="expres" id="opt-type-expres">⚡ Pedido Exprés (Hasta 50 páginas - Recogida inmediata)</option>
+            <option value="masivo" id="opt-type-masivo">📦 Pedido Masivo (51 a 500 páginas - Programado)</option>
+          </select>
+
+          <div id="msg-max-limit" class="alert-box danger" style="display:none;">
+            🛑 <strong>Límite Superado:</strong> No se realizan impresiones mayores a 500 páginas.
+          </div>
+
+          <div id="msg-sat-block" class="alert-box danger" style="display:none;">
+            🚨 <strong>Servicio Suspendido por Saturación:</strong> El tipo de pedido seleccionado se encuentra temporalmente deshabilitado.
+          </div>
+
+          <div id="schedule-box" style="display:none; margin-top: 10px;">
+            <label>📅 Hora programada de recogida:</label>
+            <input type="datetime-local" id="cfg-schedule-time">
+          </div>
+        </div>
+
+        <button class="btn btn-secondary" onclick="goToStep(1)" style="width: 48%; display: inline-block;">Volver</button>
+        <button id="btn-to-step3" class="btn" onclick="goToStep(3)" style="width: 49%; display: inline-block;">Aceptar ➔</button>
+      </div>
+
+      <!-- PASO 3: PAGO Y SUBIDA DE COMPROBANTE -->
+      <div id="step-3" class="step-panel">
+        <h3 style="font-size: 1rem; margin-bottom: 10px;">3. Medio de Pago y Verificación</h3>
+
+        <div class="card">
+          <label>Modalidad de Pago:</label>
+          <select id="cfg-payment-method" onchange="togglePaymentSim()">
+            <option value="digital">📱 Digital 100% (Nequi / Daviplata)</option>
+            <option value="efectivo">💵 Efectivo en Mostrador (100%)</option>
+            <option value="combinado">⚖️ Pago Combinado 50/50 (Digital + Efectivo)</option>
+          </select>
+
+          <div id="receipt-upload-box" style="margin-top: 12px; border: 2px dashed var(--border); padding: 12px; border-radius: 8px; text-align: center;">
+            <label style="margin-top:0;">Sube tu Comprobante de Pago Nequi (QR/Imagen):</label>
+            <input type="file" id="receipt-file-input" accept="image/*,.pdf" onchange="handleReceiptFileSelect()">
+
+            <div id="sim-controls-prof" style="margin-top: 10px; border-top: 1px solid var(--border); padding-top: 8px;">
+              <span style="font-size:0.75rem; font-weight:700; color: var(--text-muted); display:block; margin-bottom: 6px;">Elegir resultado de validación:</span>
+              <div style="display: flex; gap: 6px;">
+                <button type="button" class="btn btn-success" style="font-size: 0.75rem; padding: 5px;" onclick="simulateReceipt(true)">🟢 Validar OK</button>
+                <button type="button" class="btn btn-danger" style="font-size: 0.75rem; padding: 5px;" onclick="simulateReceipt(false)">🔴 Marcar Falso</button>
+              </div>
+            </div>
+
+            <div id="ia-validation-result" class="alert-box" style="display:none; margin-top: 8px; text-align: left;"></div>
+          </div>
+        </div>
+
+        <button class="btn btn-secondary" onclick="goToStep(2)" style="width: 48%; display: inline-block;">Volver</button>
+        <button id="btn-submit-order" class="btn" onclick="handleAcceptAction()" style="width: 49%; display: inline-block;">Aceptar</button>
+      </div>
+
+      <!-- TICKET FINAL -->
+      <div id="step-ticket" class="step-panel" style="text-align: center; padding: 10px 0;">
+        <div id="ticket-header-status">
+          <h2 style="color: var(--primary); font-size: 1.3rem;">¡Pedido Registrado!</h2>
+        </div>
+
+        <div id="ticket-box-container" style="background: var(--bg-card-sub); border: 2px dashed var(--primary); border-radius: 12px; padding: 15px; margin: 15px 0;">
+          <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted);">TURNO ASIGNADO</span>
+          <div id="ticket-number-display" style="font-size: 2.2rem; font-weight: 800; color: var(--primary);">#001</div>
+          
+          <div id="ticket-timer-wrapper" style="margin-top: 10px; padding: 8px; background: var(--bg-card); border-radius: 8px; border: 1px solid var(--border);">
+            <span style="font-size: 0.75rem; font-weight: 700; color: var(--text-muted); display: block;">⏱️ TIEMPO TRANSCURRIDO EN ESPERA:</span>
+            <span id="client-wait-timer" style="font-size: 1.4rem; font-weight: 800; color: var(--danger);">00:00:00</span>
+          </div>
+        </div>
+
+        <button id="btn-client-new-order" class="btn btn-secondary" onclick="resetClientFlow()">+ Crear Otro Pedido</button>
+      </div>
+
+    </div>
+  </div>
+
+
+  <!-- VISTA EMPLEADO / MOSTRADOR -->
+  <div id="staff-view-container" class="view-container">
+    <div class="desktop-frame">
+      
+      <!-- RESUMEN GENERAL Y CONTROL DE ESCENARIOS -->
+      <div class="staff-summary-panel">
+        <div>
+          <h2 style="font-size: 1.15rem; color: #38bdf8; margin-bottom: 6px;">🖥️ Panel Integrado de Mostrador</h2>
+          <div class="status-indicators">
+            <div class="stat-card">
+              <div class="stat-card-title">Estado Exprés</div>
+              <div class="stat-card-val" id="staff-sat-expres-text" style="color:#10b981;">OK</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-title">Estado Masivos</div>
+              <div class="stat-card-val" id="staff-sat-masivo-text" style="color:#10b981;">OK</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-title">Clientes en Cola</div>
+              <div class="stat-card-val" id="staff-count-total">3</div>
+            </div>
+            <div class="stat-card">
+              <div class="stat-card-title">Rechazos Fraude</div>
+              <div class="stat-card-val" id="staff-count-frauds-rejected" style="color:#f59e0b;">0</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="teacher-sim-controls">
+          <div class="teacher-sim-title">⚡ Simulador y Controles de Estado</div>
+          
+          <div class="switch-container">
+            <label class="switch-label">
+              <span>Saturado Exprés:</span>
+              <label class="switch">
+                <input type="checkbox" id="switch-sat-expres" onchange="toggleSaturation('expres')">
+                <span class="slider"></span>
+              </label>
+            </label>
+
+            <label class="switch-label">
+              <span>Saturado Masivos:</span>
+              <label class="switch">
+                <input type="checkbox" id="switch-sat-masivo" onchange="toggleSaturation('masivo')">
+                <span class="slider"></span>
+              </label>
+            </label>
+          </div>
+
+          <div class="sim-btn-group">
+            <button class="sim-btn" onclick="injectCase('express_valid')">🟢 Exprés Válido</button>
+            <button class="sim-btn" onclick="injectCase('express_fraud')">🚨 Comprobante FALSO en Lista</button>
+            <button class="sim-btn" onclick="injectCase('masivo_prog')">📦 Masivo Programado</button>
+            <button class="sim-btn" onclick="injectCase('combinado')">⚖️ Pago 50/50 (Saldo Pendiente)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- COLUMNAS DIVIDIDAS -->
+      <div class="staff-grid">
+        
+        <!-- COLUMNA 1: PRESENCIALES Y EXPRÉS -->
+        <div class="staff-column">
+          <div class="staff-col-header" style="color: var(--primary);">
+            <span>⚡ Pedidos Exprés / Presenciales</span>
+            <span id="count-express-col" style="font-size:0.85rem; background:#dbeafe; color:#1e40af; padding:2px 10px; border-radius:12px;">0</span>
+          </div>
+          <div id="staff-col-express-list"></div>
+        </div>
+
+        <!-- COLUMNA 2: PROGRAMADOS Y MASIVOS -->
+        <div class="staff-column">
+          <div class="staff-col-header" style="color: var(--warning);">
+            <span>📦 Pedidos Masivos / Programados</span>
+            <span id="count-masivo-col" style="font-size:0.85rem; background:#fef3c7; color:#92400e; padding:2px 10px; border-radius:12px;">0</span>
+          </div>
+          <div id="staff-col-masivo-list"></div>
+        </div>
+
+      </div>
+
+    </div>
+  </div>
+
+  <!-- MODAL DE EDICIÓN, VISOR DE DOCUMENTO Y AJUSTE DIRECTO (EMPLEADO) -->
+  <div id="edit-order-modal" class="edit-modal-overlay">
+    <div class="edit-modal-container">
+      <div class="modal-header">
+        <h3 style="font-size: 1.1rem; color: var(--primary);" id="modal-order-title">🛠️ Edición y Control del Pedido #101</h3>
+        <button class="modal-close-btn" onclick="closeEditModal()">&times;</button>
+      </div>
+
+      <input type="hidden" id="edit-order-id">
+
+      <!-- MODIFICACIÓN COMPLETA: VISOR Y AJUSTE DIRECTO EN PLATAFORMA CON DOCUMENTO DE EJEMPLO -->
+      <div class="card" style="border: 2px solid var(--primary); background: var(--bg-card);">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <h4 style="font-size: 0.9rem; color: var(--primary); font-weight:800;" id="edit-file-current-name">📄 Documento_Ejemplo_PapeleriaPaper.docx</h4>
+          <span style="font-size: 0.75rem; background: rgba(37,99,235,0.1); color: var(--primary); padding: 3px 8px; border-radius: 6px; font-weight: 700;">Vista Previa e Pre-impresión</span>
+        </div>
+
+        <!-- BARRA DE HERRAMIENTAS INTERACTIVA -->
+        <div class="doc-editor-toolbar">
+          <span style="font-size: 0.75rem; font-weight: 800; color: var(--text-muted); margin-right: 5px;">Ajustes Rápidos:</span>
+          
+          <button class="toolbar-btn" id="btn-toggle-edit" onclick="toggleDirectEditMode()">✏️ Modo Edición Texto</button>
+          
+          <span style="color: var(--border);">|</span>
+          <span style="font-size: 0.7rem; font-weight:700;">Alineación Imagen:</span>
+          <button class="toolbar-btn" onclick="alignSampleImage('left')">⬅️ Izq</button>
+          <button class="toolbar-btn" onclick="alignSampleImage('center')">↔️ Centro</button>
+          <button class="toolbar-btn" onclick="alignSampleImage('right')">➡️ Der</button>
+
+          <span style="color: var(--border);">|</span>
+          <span style="font-size: 0.7rem; font-weight:700;">Tamaño Imagen:</span>
+          <button class="toolbar-btn" onclick="resizeSampleImage('small')">🔎 Pequeño</button>
+          <button class="toolbar-btn" onclick="resizeSampleImage('medium')">🔍 Mediano</button>
+          <button class="toolbar-btn" onclick="resizeSampleImage('large')">🖥️ Grande</button>
+        </div>
+
+        <!-- HOJA DE TRABAJO Y DOCUMENTO MUESTRA INTERACTIVO -->
+        <div id="doc-preview-canvas" class="doc-preview-canvas">
+          <h3 id="doc-sample-title" style="font-size: 1.1rem; color: #1e293b; margin-bottom: 6px;">Informe de Proyecto - Papelería Paper</h3>
+          <p id="doc-sample-text" style="font-size: 0.85rem; color: #334155; line-height: 1.4;">
+            Este es un documento hipotético de muestra para que el docente evalúe el ajuste directo de archivos. El empleado puede modificar este texto directamente en la plataforma o reestructurar las imágenes antes de enviar la orden a la impresora.
+          </p>
+
+          <!-- Imagen de muestra editable -->
+          <div id="doc-sample-img-container" class="img-align-center" style="margin-top: 12px;">
+            <img id="doc-sample-image" src="https://images.unsplash.com/photo-1586281380349-632531db7ed4?w=500&auto=format&fit=crop&q=60" class="doc-sample-img img-size-medium" alt="Muestra Ilustrativa">
+            <span style="font-size: 0.7rem; color: #64748b; display: block; margin-top: 2px;">Fig 1. Gráfico de diagramación de muestra.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h4 style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 8px; border-bottom: 1px solid var(--border); padding-bottom: 4px;">⚙️ Configuración de Impresión</h4>
+        
+        <div style="display: flex; gap: 10px;">
+          <div style="flex:1;">
+            <label>Nº Páginas:</label>
+            <input type="number" id="edit-pages" min="1" oninput="recalculateEditTotal()">
+          </div>
+          <div style="flex:1;">
+            <label>Nº Copias:</label>
+            <input type="number" id="edit-copies" min="1" oninput="recalculateEditTotal()">
+          </div>
+        </div>
+
+        <label>Intervalo de Páginas:</label>
+        <input type="text" id="edit-range" placeholder="Ej. Todas o 1-5" oninput="recalculateEditTotal()">
+
+        <div style="display: flex; gap: 10px;">
+          <div style="flex:1;">
+            <label>Tipo de Papel:</label>
+            <select id="edit-paper" onchange="recalculateEditTotal()">
+              <option value="100">Normal ($100)</option>
+              <option value="500">Fotográfico ($500)</option>
+              <option value="300">Cartulina ($300)</option>
+              <option value="400">Kimberly ($400)</option>
+            </select>
+          </div>
+          <div style="flex:1;">
+            <label>Modo Tinta / Color:</label>
+            <select id="edit-ink" onchange="recalculateEditTotal()">
+              <option value="100">Blanco y Negro ($100)</option>
+              <option value="800">Color ($800)</option>
+            </select>
+          </div>
+        </div>
+
+        <div style="display: flex; gap: 10px;">
+          <div style="flex:1;">
+            <label>Acabado Cara:</label>
+            <select id="edit-side" onchange="recalculateEditTotal()">
+              <option value="1">Solo un lado</option>
+              <option value="1.6">Doble cara</option>
+            </select>
+          </div>
+          <div style="flex:1;">
+            <label>Impresora Asignada (Hardware):</label>
+            <select id="edit-printer" style="border-color: var(--primary); font-weight:700;">
+              <option value="HP Deskjet 3050 - Papelería Paper">🖨️ HP Deskjet 3050 - Papelería Paper</option>
+              <option value="Epson EcoTank L3250 - Principal">🖨️ Epson EcoTank L3250 - Principal</option>
+              <option value="Canon ImageRUNNER - Alto Volumen">🖨️ Canon ImageRUNNER - Alto Volumen</option>
+            </select>
+          </div>
+        </div>
+
+        <label>Observaciones / Especificaciones:</label>
+        <textarea id="edit-notes" rows="2" maxlength="100"></textarea>
+      </div>
+
+      <div class="card" style="background: rgba(37,99,235,0.05); border-color: var(--primary);">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span style="font-weight:700; font-size:0.9rem;">Recalculo de Precio Total:</span>
+          <span id="edit-total-display" style="font-weight:800; font-size:1.2rem; color:var(--primary);">$0 COP</span>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; margin-top: 15px;">
+        <button class="btn btn-secondary" style="flex: 1;" onclick="saveOrderEdits()">💾 Guardar Ajustes</button>
+        <button class="btn btn-purple" style="flex: 1;" onclick="triggerPrintFromModal()">🖨️ Imprimir</button>
+        <button class="btn btn-warning" style="flex: 1;" onclick="triggerDispatchFromModal()">🚚 Despachar</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  let isExpressSaturated = false;
+  let isMasivoSaturated = false;
+
+  let currentStep = 1;
+  let globalOrderCount = 104;
+  let rejectedFraudCount = 0;
+  let addedFeaturePrice = 0;
+  let currentCalculatedTotal = 2000;
+  let currentReceiptStatus = null;
+  let activeClientOrderId = null;
+  let isEditModeActive = false;
+
+  let orders = [
+    {
+      id: 101,
+      fileName: 'Proyecto_Final_UX.pdf',
+      pages: 12,
+      copies: 2,
+      range: 'Todas',
+      paperPrice: 100,
+      inkPrice: 100,
+      sideMult: 1,
+      printer: 'HP Deskjet 3050 - Papelería Paper',
+      total: 3600,
+      type: 'expres',
+      method: 'digital',
+      notes: 'Anillado tapa azul',
+      schedule: 'Inmediata',
+      paymentStatus: 'valid',
+      dispatched: false,
+      status: 'pending',
+      startTime: Date.now() - (1000 * 145)
+    },
+    {
+      id: 102,
+      fileName: 'Comprobante_Pago.pdf',
+      pages: 8,
+      copies: 1,
+      range: '1-4',
+      paperPrice: 100,
+      inkPrice: 100,
+      sideMult: 1,
+      printer: 'HP Deskjet 3050 - Papelería Paper',
+      total: 2000,
+      type: 'expres',
+      method: 'digital',
+      notes: 'Grapado especial',
+      schedule: 'Inmediata',
+      paymentStatus: 'invalid',
+      dispatched: false,
+      status: 'pending',
+      startTime: Date.now() - (1000 * 310)
+    },
+    {
+      id: 103,
+      fileName: 'Guia_Lectura_Ampliada.pdf',
+      pages: 150,
+      copies: 1,
+      range: 'Todas',
+      paperPrice: 100,
+      inkPrice: 100,
+      sideMult: 1,
+      printer: 'Epson EcoTank L3250 - Principal',
+      total: 30000,
+      type: 'masivo',
+      method: 'combinado',
+      notes: 'Abonó $15.000 Nequi. Falta cobrar $15.000 en efectivo.',
+      schedule: 'Hoy 3:30 PM',
+      paymentStatus: 'valid',
+      dispatched: false,
+      status: 'pending',
+      startTime: Date.now() - (1000 * 520)
+    }
+  ];
+
+  setInterval(() => {
+    updateTimers();
+  }, 1000);
+
+  function updateTimers() {
+    if (activeClientOrderId) {
+      const activeOrder = orders.find(o => o.id === activeClientOrderId);
+      if (activeOrder && activeOrder.status === 'pending') {
+        const timerElem = document.getElementById('client-wait-timer');
+        if (timerElem) {
+          const diff = Math.floor((Date.now() - activeOrder.startTime) / 1000);
+          timerElem.textContent = formatSeconds(diff);
+        }
+      }
+    }
+    renderStaffBoard();
+  }
+
+  function formatSeconds(sec) {
+    const hrs = Math.floor(sec / 3600);
+    const mins = Math.floor((sec % 3600) / 60);
+    const secs = sec % 60;
+    return `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  }
+
+  function switchMainView(view) {
+    document.getElementById('client-view-container').classList.remove('active');
+    document.getElementById('staff-view-container').classList.remove('active');
+    document.getElementById('btn-view-client').classList.remove('active');
+    document.getElementById('btn-view-staff').classList.remove('active');
+
+    if (view === 'client') {
+      document.getElementById('client-view-container').classList.add('active');
+      document.getElementById('btn-view-client').classList.add('active');
+    } else {
+      document.getElementById('staff-view-container').classList.add('active');
+      document.getElementById('btn-view-staff').classList.add('active');
+      renderStaffBoard();
+    }
+  }
+
+  function toggleGlobalTheme() {
+    document.body.classList.toggle('dark-theme');
+  }
+
+  function toggleHelpModal(show) {
+    const modal = document.getElementById('help-modal');
+    if (show) modal.classList.add('active');
+    else modal.classList.remove('active');
+  }
+
+  function goToStep(step) {
+    if (step === 2) {
+      const pages = parseInt(document.getElementById('cfg-pages').value) || 0;
+      if (pages > 500) {
+        alert("El límite máximo por solicitud es de 500 páginas.");
+        return;
+      }
+      const typeSelect = document.getElementById('cfg-type');
+      if (pages > 50) {
+        typeSelect.value = 'masivo';
+      } else {
+        typeSelect.value = 'expres';
+      }
+      handleTypeChange();
+    }
+
+    currentStep = step;
+    document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.step-dot').forEach(d => d.classList.remove('active'));
+
+    document.getElementById(`step-${step}`).classList.add('active');
+    for (let i = 1; i <= step; i++) {
+      const dot = document.getElementById(`dot-${i}`);
+      if (dot) dot.classList.add('active');
+    }
+  }
+
+  function calculateTotal() {
+    const pages = parseInt(document.getElementById('cfg-pages').value) || 0;
+    const copies = parseInt(document.getElementById('cfg-copies').value) || 1;
+    const paperPrice = parseInt(document.getElementById('cfg-paper').value) || 100;
+    const inkPrice = parseInt(document.getElementById('cfg-ink').value) || 100;
+    const sideMult = parseFloat(document.getElementById('cfg-side').value) || 1;
+
+    let basePerSheet = paperPrice + inkPrice;
+    let subtotal = (pages * basePerSheet * sideMult * copies) + addedFeaturePrice;
+
+    currentCalculatedTotal = Math.round(subtotal);
+    document.getElementById('total-price-display').textContent = `$${currentCalculatedTotal.toLocaleString('es-CO')} COP`;
+
+    const msgMax = document.getElementById('msg-max-limit');
+    if (pages > 500) {
+      msgMax.style.display = 'block';
+    } else {
+      msgMax.style.display = 'none';
+    }
+  }
+
+  function addFeature(name, price) {
+    addedFeaturePrice += price;
+    const notesArea = document.getElementById('cfg-notes');
+    if (notesArea.value.length + name.length < 95) {
+      notesArea.value += (notesArea.value ? ', ' : '') + name;
+    }
+    updateCharCount();
+    calculateTotal();
+  }
+
+  function updateCharCount() {
+    const notesArea = document.getElementById('cfg-notes');
+    document.getElementById('char-count').textContent = `${notesArea.value.length}/100`;
+  }
+
+  function handleTypeChange() {
+    const type = document.getElementById('cfg-type').value;
+    const scheduleBox = document.getElementById('schedule-box');
+    const msgSat = document.getElementById('msg-sat-block');
+    const btnNext = document.getElementById('btn-to-step3');
+
+    if (type === 'masivo') {
+      scheduleBox.style.display = 'block';
+      if (isMasivoSaturated) {
+        msgSat.style.display = 'block';
+        btnNext.disabled = true;
+      } else {
+        msgSat.style.display = 'none';
+        btnNext.disabled = false;
+      }
+    } else {
+      scheduleBox.style.display = 'none';
+      if (isExpressSaturated) {
+        msgSat.style.display = 'block';
+        btnNext.disabled = true;
+      } else {
+        msgSat.style.display = 'none';
+        btnNext.disabled = false;
+      }
+    }
+  }
+
+  function togglePaymentSim() {
+    const method = document.getElementById('cfg-payment-method').value;
+    const uploadBox = document.getElementById('receipt-upload-box');
+    const btnSubmit = document.getElementById('btn-submit-order');
+
+    if (method === 'efectivo') {
+      uploadBox.style.display = 'none';
+      btnSubmit.disabled = false;
+    } else {
+      uploadBox.style.display = 'block';
+      if (currentReceiptStatus === null) {
+        btnSubmit.disabled = true;
+      }
+    }
+  }
+
+  function handleReceiptFileSelect() {
+    showScanOverlay();
+  }
+
+  function showScanOverlay() {
+    const overlay = document.getElementById('scan-modal-overlay');
+    const spinner = document.getElementById('scan-spinner');
+    const iconOk = document.getElementById('scan-icon-ok');
+    const title = document.getElementById('scan-title');
+    const desc = document.getElementById('scan-desc');
+
+    overlay.classList.add('active');
+    spinner.style.display = 'block';
+    iconOk.style.display = 'none';
+    title.textContent = 'Escaneando con ayuda de la IA...';
+    desc.textContent = 'Comprobando validez del comprobante y datos de transferencia.';
+
+    setTimeout(() => {
+      spinner.style.display = 'none';
+      iconOk.style.display = 'block';
+      title.textContent = '¡Verificación Completada!';
+      desc.textContent = 'Haz clic en las opciones para marcar la simulación.';
+
+      setTimeout(() => {
+        overlay.classList.remove('active');
+      }, 1000);
+    }, 1500);
+  }
+
+  function simulateReceipt(isValid) {
+    const resultBox = document.getElementById('ia-validation-result');
+    const btnSubmit = document.getElementById('btn-submit-order');
+
+    resultBox.style.display = 'block';
+    currentReceiptStatus = isValid ? 'valid' : 'invalid';
+
+    if (isValid) {
+      resultBox.className = 'alert-box success';
+      resultBox.innerHTML = '✅ <strong>Comprobante Válido:</strong> Transferencia Nequi confirmada por el valor exacto.';
+      btnSubmit.disabled = false;
+    } else {
+      resultBox.className = 'alert-box danger';
+      resultBox.innerHTML = '🚨 <strong>Comprobante Inválido / Sospechoso:</strong> Los datos no corresponden o el monto es incorrecto.';
+      btnSubmit.disabled = false;
+    }
+  }
+
+  function handleAcceptAction() {
+    const method = document.getElementById('cfg-payment-method').value;
+    if (method !== 'efectivo' && currentReceiptStatus === 'invalid') {
+      alert("⚠️ Tu comprobante ha sido marcado como inválido. El pedido será enviado a revisión para verificación en el mostrador.");
+    }
+
+    const pages = parseInt(document.getElementById('cfg-pages').value) || 10;
+    const copies = parseInt(document.getElementById('cfg-copies').value) || 1;
+    const type = document.getElementById('cfg-type').value;
+    const fileInput = document.getElementById('client-file');
+    const fileName = (fileInput.files && fileInput.files[0]) ? fileInput.files[0].name : 'Documento_Cliente.pdf';
+    const notes = document.getElementById('cfg-notes').value || 'Sin observaciones';
+    const scheduleTime = document.getElementById('cfg-schedule-time').value || 'Inmediata';
+
+    const newOrder = {
+      id: globalOrderCount++,
+      fileName: fileName,
+      pages: pages,
+      copies: copies,
+      range: document.getElementById('cfg-range').value || 'Todas',
+      paperPrice: parseInt(document.getElementById('cfg-paper').value) || 100,
+      inkPrice: parseInt(document.getElementById('cfg-ink').value) || 100,
+      sideMult: parseFloat(document.getElementById('cfg-side').value) || 1,
+      printer: 'HP Deskjet 3050 - Papelería Paper',
+      total: currentCalculatedTotal,
+      type: type,
+      method: method,
+      notes: notes,
+      schedule: scheduleTime,
+      paymentStatus: (method === 'efectivo') ? 'valid' : (currentReceiptStatus || 'valid'),
+      dispatched: false,
+      status: 'pending',
+      startTime: Date.now()
+    };
+
+    orders.unshift(newOrder);
+    activeClientOrderId = newOrder.id;
+
+    document.querySelectorAll('.step-panel').forEach(p => p.classList.remove('active'));
+    document.getElementById('step-ticket').classList.add('active');
+    document.getElementById('ticket-number-display').textContent = `#${newOrder.id}`;
+
+    if (newOrder.paymentStatus === 'invalid') {
+      document.getElementById('ticket-header-status').innerHTML = '<h2 style="color: var(--danger); font-size: 1.2rem;">⚠️ Pedido Registrado con Advertencia</h2><p style="font-size:0.8rem; color:var(--text-muted);">Comprobante en revisión presencial.</p>';
+    } else {
+      document.getElementById('ticket-header-status').innerHTML = '<h2 style="color: var(--primary); font-size: 1.3rem;">¡Pedido Registrado con Éxito!</h2>';
+    }
+
+    renderStaffBoard();
+  }
+
+  function resetClientFlow() {
+    activeClientOrderId = null;
+    currentReceiptStatus = null;
+    addedFeaturePrice = 0;
+    document.getElementById('cfg-notes').value = '';
+    document.getElementById('cfg-pages').value = 10;
+    document.getElementById('cfg-copies').value = 1;
+    document.getElementById('ia-validation-result').style.display = 'none';
+    calculateTotal();
+    goToStep(1);
+  }
+
+  function toggleSaturation(type) {
+    if (type === 'expres') {
+      isExpressSaturated = document.getElementById('switch-sat-expres').checked;
+      document.getElementById('staff-sat-expres-text').textContent = isExpressSaturated ? 'SATURADO' : 'OK';
+      document.getElementById('staff-sat-expres-text').style.color = isExpressSaturated ? '#ef4444' : '#10b981';
+    } else {
+      isMasivoSaturated = document.getElementById('switch-sat-masivo').checked;
+      document.getElementById('staff-sat-masivo-text').textContent = isMasivoSaturated ? 'SATURADO' : 'OK';
+      document.getElementById('staff-sat-masivo-text').style.color = isMasivoSaturated ? '#ef4444' : '#10b981';
+    }
+    handleTypeChange();
+  }
+
+  function injectCase(caseType) {
+    const newId = globalOrderCount++;
+    let caseOrder = {
+      id: newId,
+      fileName: 'Doc_Simulado.pdf',
+      pages: 10,
+      copies: 1,
+      range: 'Todas',
+      paperPrice: 100,
+      inkPrice: 100,
+      sideMult: 1,
+      printer: 'HP Deskjet 3050 - Papelería Paper',
+      total: 2000,
+      type: 'expres',
+      method: 'digital',
+      notes: 'Generado desde el simulador',
+      schedule: 'Inmediata',
+      paymentStatus: 'valid',
+      dispatched: false,
+      status: 'pending',
+      startTime: Date.now()
+    };
+
+    if (caseType === 'express_fraud') {
+      caseOrder.paymentStatus = 'invalid';
+      caseOrder.notes = '🚨 Posible comprobante falso simulado.';
+    } else if (caseType === 'masivo_prog') {
+      caseOrder.type = 'masivo';
+      caseOrder.pages = 120;
+      caseOrder.total = 24000;
+      caseOrder.schedule = 'Hoy 4:00 PM';
+    } else if (caseType === 'combinado') {
+      caseOrder.type = 'masivo';
+      caseOrder.method = 'combinado';
+      caseOrder.pages = 80;
+      caseOrder.total = 16000;
+      caseOrder.notes = 'Pagó 50% digital ($8.000). Cobrar $8.000 restantes en efectivo.';
+    }
+
+    orders.unshift(caseOrder);
+    renderStaffBoard();
+  }
+
+  function renderStaffBoard() {
+    const expressCol = document.getElementById('staff-col-express-list');
+    const masivoCol = document.getElementById('staff-col-masivo-list');
+
+    if (!expressCol || !masivoCol) return;
+
+    expressCol.innerHTML = '';
+    masivoCol.innerHTML = '';
+
+    let activeOrders = orders.filter(o => !o.dispatched);
+    let expressCount = 0;
+    let masivoCount = 0;
+
+    document.getElementById('staff-count-total').textContent = activeOrders.length;
+    document.getElementById('staff-count-frauds-rejected').textContent = rejectedFraudCount;
+
+    activeOrders.forEach(order => {
+      const elapsedTime = Math.floor((Date.now() - order.startTime) / 1000);
+      const isFraud = order.paymentStatus === 'invalid';
+      const isMasivo = order.type === 'masivo';
+      const isCombinado = order.method === 'combinado';
+
+      let cardClass = 'order-card-staff';
+      if (isFraud) cardClass += ' fraud';
+      else if (isCombinado) cardClass += ' combinado';
+      else if (isMasivo) cardClass += ' masivo';
+
+      let tagsHtml = '';
+      if (isFraud) tagsHtml += '<span class="tag tag-fraud">🚨 FRAUDE DETECTADO</span>';
+      else tagsHtml += '<span class="tag tag-valid">✅ PAGO VÁLIDO</span>';
+
+      if (isCombinado) tagsHtml += '<span class="tag tag-split">⚖️ PAGO COMBINADO 50/50</span>';
+
+      let splitNotice = '';
+      if (isCombinado) {
+        const half = Math.round(order.total / 2);
+        splitNotice = `<div class="split-pay-box">💰 <strong>Cobrar en mostrador:</strong> $${half.toLocaleString('es-CO')} COP en efectivo.</div>`;
+      }
+
+      const cardHtml = `
+        <div class="${cardClass}" onclick="openEditModal(${order.id})">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <strong style="font-size:1rem; color:var(--primary);">Pedido #${order.id}</strong>
+            <span class="timer-badge">⏱️ ${formatSeconds(elapsedTime)}</span>
+          </div>
+          <div style="font-size:0.85rem; font-weight:700; margin-bottom:4px;">📄 ${order.fileName}</div>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-bottom:6px;">
+            ${order.pages} págs | ${order.copies} copias | Impresora: <strong>${order.printer}</strong>
+          </div>
+          <div>${tagsHtml}</div>
+          ${splitNotice}
+          <div style="margin-top:8px; font-size:0.8rem; border-top:1px dashed var(--border); padding-top:6px; display:flex; justify-content:space-between; align-items:center;">
+            <span>Total: <strong>$${order.total.toLocaleString('es-CO')} COP</strong></span>
+            <span style="color:var(--primary); font-weight:700; text-decoration:underline;">Click para ver/editar ⚙️</span>
+          </div>
+        </div>
+      `;
+
+      if (order.type === 'expres') {
+        expressCol.innerHTML += cardHtml;
+        expressCount++;
+      } else {
+        masivoCol.innerHTML += cardHtml;
+        masivoCount++;
+      }
+    });
+
+    document.getElementById('count-express-col').textContent = expressCount;
+    document.getElementById('count-masivo-col').textContent = masivoCount;
+  }
+
+  /* FUNCIONES DEL VISOR DE DOCUMENTO Y AJUSTE DIRECTO DE MUESTRA */
+  function openEditModal(orderId) {
+    const order = orders.find(o => o.id === orderId);
+    if (!order) return;
+
+    document.getElementById('edit-order-id').value = order.id;
+    document.getElementById('modal-order-title').textContent = `🛠️ Control y Edición del Pedido #${order.id}`;
+    document.getElementById('edit-file-current-name').textContent = `📄 ${order.fileName}`;
+    document.getElementById('edit-pages').value = order.pages;
+    document.getElementById('edit-copies').value = order.copies;
+    document.getElementById('edit-range').value = order.range;
+    document.getElementById('edit-paper').value = order.paperPrice;
+    document.getElementById('edit-ink').value = order.inkPrice;
+    document.getElementById('edit-side').value = order.sideMult;
+    document.getElementById('edit-printer').value = order.printer;
+    document.getElementById('edit-notes').value = order.notes;
+
+    // Resetear modo de edición de muestra
+    isEditModeActive = false;
+    const canvas = document.getElementById('doc-preview-canvas');
+    canvas.contentEditable = "false";
+    canvas.classList.remove('editable-active');
+    document.getElementById('btn-toggle-edit').classList.remove('active');
+    document.getElementById('btn-toggle-edit').textContent = "✏️ Modo Edición Texto";
+
+    recalculateEditTotal();
+    document.getElementById('edit-order-modal').classList.add('active');
+  }
+
+  function toggleDirectEditMode() {
+    isEditModeActive = !isEditModeActive;
+    const canvas = document.getElementById('doc-preview-canvas');
+    const btn = document.getElementById('btn-toggle-edit');
+
+    if (isEditModeActive) {
+      canvas.contentEditable = "true";
+      canvas.classList.add('editable-active');
+      btn.classList.add('active');
+      btn.textContent = "💾 Bloquear Edición";
+    } else {
+      canvas.contentEditable = "false";
+      canvas.classList.remove('editable-active');
+      btn.classList.remove('active');
+      btn.textContent = "✏️ Modo Edición Texto";
+    }
+  }
+
+  function alignSampleImage(position) {
+    const container = document.getElementById('doc-sample-img-container');
+    container.className = ''; // Limpiar clases
+    if (position === 'center') container.classList.add('img-align-center');
+    else if (position === 'left') container.classList.add('img-align-left');
+    else if (position === 'right') container.classList.add('img-align-right');
+  }
+
+  function resizeSampleImage(size) {
+    const img = document.getElementById('doc-sample-image');
+    img.classList.remove('img-size-small', 'img-size-medium', 'img-size-large');
+    
+    if (size === 'small') img.classList.add('img-size-small');
+    else if (size === 'medium') img.classList.add('img-size-medium');
+    else if (size === 'large') img.classList.add('img-size-large');
+  }
+
+  function closeEditModal() {
+    document.getElementById('edit-order-modal').classList.remove('active');
+  }
+
+  function recalculateEditTotal() {
+    const pages = parseInt(document.getElementById('edit-pages').value) || 0;
+    const copies = parseInt(document.getElementById('edit-copies').value) || 1;
+    const paperPrice = parseInt(document.getElementById('edit-paper').value) || 100;
+    const inkPrice = parseInt(document.getElementById('edit-ink').value) || 100;
+    const sideMult = parseFloat(document.getElementById('edit-side').value) || 1;
+
+    let total = Math.round(pages * (paperPrice + inkPrice) * sideMult * copies);
+    document.getElementById('edit-total-display').textContent = `$${total.toLocaleString('es-CO')} COP`;
+  }
+
+  function saveOrderEdits() {
+    const orderId = parseInt(document.getElementById('edit-order-id').value);
+    const order = orders.find(o => o.id === orderId);
+    if (!order) return;
+
+    order.pages = parseInt(document.getElementById('edit-pages').value) || order.pages;
+    order.copies = parseInt(document.getElementById('edit-copies').value) || order.copies;
+    order.range = document.getElementById('edit-range').value || 'Todas';
+    order.paperPrice = parseInt(document.getElementById('edit-paper').value);
+    order.inkPrice = parseInt(document.getElementById('edit-ink').value);
+    order.sideMult = parseFloat(document.getElementById('edit-side').value);
+    order.printer = document.getElementById('edit-printer').value;
+    order.notes = document.getElementById('edit-notes').value;
+
+    recalculateEditTotal();
+    order.total = parseInt(document.getElementById('edit-total-display').textContent.replace(/[^0-9]/g, ''));
+
+    alert(`✅ Cambios y ajustes visuales vinculados correctamente en el pedido #${order.id}.`);
+    closeEditModal();
+    renderStaffBoard();
+  }
+
+  function triggerPrintFromModal() {
+    const orderId = parseInt(document.getElementById('edit-order-id').value);
+    const order = orders.find(o => o.id === orderId);
+    alert(`🖨️ Imprimiendo documento ajustado '${order ? order.fileName : 'documento'}' en la impresora: ${document.getElementById('edit-printer').value}`);
+  }
+
+  function triggerDispatchFromModal() {
+    const orderId = parseInt(document.getElementById('edit-order-id').value);
+    const order = orders.find(o => o.id === orderId);
+    if (!order) return;
+
+    if (order.paymentStatus === 'invalid') {
+      if (confirm(`🚨 El pedido #${order.id} tiene un comprobante marcado como INVÁLIDO/FALSO.\n\n¿Deseas RECHAZARLO por intento de fraude?`)) {
+        rejectedFraudCount++;
+        order.dispatched = true;
+        alert(`❌ Pedido #${order.id} rechazado y retirado de la cola por fraude.`);
+        closeEditModal();
+        renderStaffBoard();
+        return;
+      }
+    }
+
+    order.dispatched = true;
+    alert(`🚚 Pedido #${order.id} despachado y entregado al cliente con éxito.`);
+    closeEditModal();
+    renderStaffBoard();
+  }
+  </script>
+</body>
+</html>
